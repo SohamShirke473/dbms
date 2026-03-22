@@ -1,0 +1,205 @@
+openapi: 3.0.0
+info:
+  title: NGO Platform API
+  description: API for managing NGOs, Influencers, Campaigns, Collaborations, and Impact Reports.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000/api
+    description: Local development server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    NGO:
+      type: object
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+        mission: { type: string }
+        causeArea: { type: string }
+    
+    Influencer:
+      type: object
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+        niche: { type: string }
+        platformType:
+          type: string
+          enum: [Instagram, Twitter, YouTube, LinkedIn]
+
+    Campaign:
+      type: object
+      required: [title, startDate, endDate, budget]
+      properties:
+        title: { type: string }
+        description: { type: string }
+        objective: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        budget: { type: number }
+
+    Collaboration:
+      type: object
+      required: [campaignId, ngoId, role]
+      properties:
+        campaignId: { type: integer }
+        ngoId: { type: integer }
+        role: { type: string }
+        compensationType:
+          type: string
+          enum: [paid, volunteer]
+
+    Content:
+      type: object
+      required: [collaborationId, contentType, contentUrl]
+      properties:
+        collaborationId: { type: integer }
+        contentType:
+          type: string
+          enum: [image, video, story, reel, blog, tweet]
+        contentUrl: { type: string, format: uri }
+
+    Report:
+      type: object
+      required: [campaignId]
+      properties:
+        campaignId: { type: integer }
+        reach: { type: integer }
+        clicks: { type: integer }
+        donations: { type: number }
+        awarenessScore: { type: number }
+
+paths:
+  /ngo/register:
+    post:
+      summary: Register a new NGO
+      tags: [NGO]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NGO' }
+      responses:
+        '201':
+          description: Created
+        '409':
+          description: Email already registered
+
+  /ngo/login:
+    post:
+      summary: Login for NGOs
+      tags: [NGO]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Success
+        '401':
+          description: Invalid credentials
+
+  /influencer/register:
+    post:
+      summary: Register a new Influencer
+      tags: [Influencer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Influencer' }
+      responses:
+        '201':
+          description: Created
+
+  /influencer/login:
+    post:
+      summary: Login for Influencers
+      tags: [Influencer]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Success
+
+  /campaigns:
+    get:
+      summary: Get all active campaigns
+      tags: [Campaign]
+      responses:
+        '200':
+          description: Success
+    post:
+      summary: Create a new campaign
+      tags: [Campaign]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Campaign' }
+      responses:
+        '201':
+          description: Created
+
+  /collaborations:
+    post:
+      summary: Apply for a campaign
+      tags: [Collaboration]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Collaboration' }
+      responses:
+        '201':
+          description: Created
+
+  /content:
+    post:
+      summary: Submit content
+      tags: [Content]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Content' }
+      responses:
+        '201':
+          description: Created
+
+  /reports:
+    post:
+      summary: Create a report
+      tags: [Report]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Report' }
+      responses:
+        '201':
+          description: Created

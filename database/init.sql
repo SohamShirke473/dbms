@@ -1,0 +1,80 @@
+-- Step 1: Create & select DB
+CREATE DATABASE IF NOT EXISTS ngodb;
+USE ngodb;
+
+-- Step 2: NGO table
+CREATE TABLE NGO (
+  NGO_ID INT PRIMARY KEY AUTO_INCREMENT,
+  Name VARCHAR(225) NOT NULL,
+  Password VARCHAR(225) NOT NULL,
+  Email VARCHAR(225) UNIQUE NOT NULL,
+  Mission TEXT,
+  Cause_Area VARCHAR(225),
+  Created_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Step 3: INFLUENCER table
+CREATE TABLE INFLUENCER (
+  INFLUENCER_ID INT PRIMARY KEY AUTO_INCREMENT,
+  Name VARCHAR(225) NOT NULL,
+  Password VARCHAR(225) NOT NULL,
+  Email VARCHAR(225) UNIQUE NOT NULL,
+  Niche VARCHAR(225),
+  Follower_Count INT DEFAULT 0,
+  Engagement_Rate DECIMAL(5,2) DEFAULT 0.00,
+  Platform_Type ENUM('Instagram','Twitter','YouTube','LinkedIn'),
+  Created_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Step 4: CAMPAIGN (depends on NGO)
+CREATE TABLE CAMPAIGN (
+  Campaign_ID INT PRIMARY KEY AUTO_INCREMENT,
+  NGO_ID INT NOT NULL,
+  Title VARCHAR(225) NOT NULL,
+  Description TEXT,
+  Objective VARCHAR(500),
+  Start_Date DATE NOT NULL,
+  End_Date DATE NOT NULL,
+  Budget DECIMAL(10,2) NOT NULL,
+  Status ENUM('draft','active','completed','cancelled') DEFAULT 'draft',
+  Created_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (NGO_ID) REFERENCES NGO(NGO_ID) ON DELETE CASCADE
+);
+
+-- Step 5: COLLABORATION (depends on CAMPAIGN + INFLUENCER)
+CREATE TABLE COLLABORATION (
+  Collaboration_ID INT PRIMARY KEY AUTO_INCREMENT,
+  Campaign_ID INT NOT NULL,
+  Influencer_ID INT NULL,
+  NGO_ID INT NOT NULL,
+  Role VARCHAR(100),
+  Compensation_Type ENUM('paid','volunteer') DEFAULT 'volunteer',
+  Status ENUM('pending','accepted','rejected','completed') DEFAULT 'pending',
+  Joined_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (Campaign_ID) REFERENCES CAMPAIGN(Campaign_ID) ON DELETE CASCADE,
+  FOREIGN KEY (Influencer_ID) REFERENCES INFLUENCER(Influencer_ID) ON DELETE CASCADE
+);
+
+-- Step 6: CONTENT (depends on COLLABORATION)
+CREATE TABLE CONTENT (
+  Content_ID INT PRIMARY KEY AUTO_INCREMENT,
+  Collaboration_ID INT NOT NULL,
+  Content_Type ENUM('image','video','story','reel','blog','tweet') DEFAULT 'image',
+  Content_URL VARCHAR(500),
+  Approval_Status ENUM('pending','accepted','rejected') DEFAULT 'pending',
+  Submitted_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  Approved_At TIMESTAMP,
+  FOREIGN KEY (Collaboration_ID) REFERENCES COLLABORATION(Collaboration_ID) ON DELETE CASCADE
+);
+
+-- Step 7: IMPACT_REPORT (depends on CAMPAIGN)
+CREATE TABLE IMPACT_REPORT (
+  Report_ID INT PRIMARY KEY AUTO_INCREMENT,
+  Campaign_ID INT NOT NULL,
+  Reach INT DEFAULT 0,
+  Clicks INT DEFAULT 0,
+  Donations DECIMAL(10,2) DEFAULT 0.00,
+  Awareness_Score DECIMAL(5,2) DEFAULT 0.00,
+  Generated_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (Campaign_ID) REFERENCES CAMPAIGN(Campaign_ID) ON DELETE CASCADE
+);
