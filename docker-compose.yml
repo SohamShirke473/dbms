@@ -14,21 +14,6 @@ services:
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
       - mysql_data:/var/lib/mysql
 
-  backend:
-    build: ./backend
-    container_name: ngo_backend
-    restart: always
-    ports:
-      - "5000:5000"
-    environment:
-      DB_HOST: db
-      DB_USER: root
-      DB_PASS: rootpassword
-      DB_NAME: ngodb
-      JWT_SECRET: supersecretkeychangethis
-      PORT: 5000
-    depends_on:
-      - db
 
 volumes:
   mysql_data:
