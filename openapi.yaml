@@ -4,7 +4,7 @@ info:
   description: API for managing NGOs, Influencers, Campaigns, Collaborations, and Impact Reports.
   version: 1.0.0
 servers:
-  - url: http://localhost:3000/api
+  - url: http://localhost:8000/api
     description: Local development server
 
 components:
