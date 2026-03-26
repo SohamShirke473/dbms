@@ -3,6 +3,9 @@ const router = express.Router();
 const { verifyToken, isNGO, isInfluencer } = require('../middleware/auth');
 const collaborationController = require('../controllers/collaborationController');
 
+// NGO fetching all their collaborations
+router.get('/ngo', verifyToken, isNGO, collaborationController.getByNgo);
+
 // NGO fetching collaborations for a specific campaign
 router.get('/campaign/:campaignId', verifyToken, isNGO, collaborationController.getByCampaign);
 

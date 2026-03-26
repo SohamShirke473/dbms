@@ -44,7 +44,7 @@ export function ReportsPage() {
   })
 
   useEffect(() => {
-    campaignApi.getAll()
+    campaignApi.getMyCampaigns()
       .then(setCampaigns)
       .catch(console.error)
   }, [])

@@ -10,6 +10,16 @@ exports.getByCampaign = async (req, res, next) => {
     }
 }
 
+exports.getByNgo = async (req, res, next) => {
+    try {
+        const ngoId = req.user.id;
+        const collaborations = await queries.getCollaborationsByNgo(ngoId);
+        res.json({ success: true, data: collaborations });
+    } catch(err) {
+        next(err);
+    }
+}
+
 exports.getMyCollaborations = async (req, res, next) => {
     try {
         const influencerId = req.user.id;
@@ -23,11 +33,19 @@ exports.getMyCollaborations = async (req, res, next) => {
 exports.apply = async (req, res, next) => {
     try {
         const influencerId = req.user.id;
-        const { campaignId, ngoId, role, compensationType } = req.body;
+        const { campaignId, role, compensationType } = req.body;
 
-        if (!campaignId || !ngoId || !role) {
+        if (!campaignId || !role) {
             return res.status(400).json({ success: false, message: 'Missing required fields' });
         }
+
+        const campaignQueries = require('../queries/campaignQueries');
+        const campaign = await campaignQueries.getCampaignById(campaignId);
+        if (!campaign) {
+            return res.status(404).json({ success: false, message: 'Campaign not found' });
+        }
+
+        const ngoId = campaign.NGO_ID;
 
         const newId = await queries.createCollaboration({
             campaignId, influencerId, ngoId, role, compensationType

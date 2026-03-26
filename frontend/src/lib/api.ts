@@ -35,7 +35,14 @@ async function request<T>(
     return {} as T
   }
 
-  return response.json()
+  const json = await response.json().catch(() => (null))
+  
+  if (json && typeof json === 'object' && json.success === true) {
+    if ('data' in json) return json.data as T
+    return json as T
+  }
+  
+  return (json || {}) as T
 }
 
 export const authApi = {
@@ -95,7 +102,13 @@ export interface Campaign {
 
 export const campaignApi = {
   async getAll(): Promise<Campaign[]> {
-    return request("/campaigns")
+    const res = await request<any[]>("/campaigns")
+    return (res || []).map(mapCampaign)
+  },
+
+  async getMyCampaigns(): Promise<Campaign[]> {
+    const res = await request<any[]>("/campaigns/my/campaigns")
+    return (res || []).map(mapCampaign)
   },
 
   async create(data: {
@@ -106,17 +119,19 @@ export const campaignApi = {
     endDate: string
     budget: number
   }): Promise<Campaign> {
-    return request("/campaigns", {
+    const res = await request<any>("/campaigns", {
       method: "POST",
       body: JSON.stringify(data),
     })
+    return mapCampaign(res)
   },
 
   async update(id: number, data: Partial<Campaign>): Promise<Campaign> {
-    return request(`/campaigns/${id}`, {
+    const res = await request<any>(`/campaigns/${id}`, {
       method: "PUT",
       body: JSON.stringify(data),
     })
+    return mapCampaign(res)
   },
 
   async delete(id: number): Promise<void> {
@@ -124,6 +139,22 @@ export const campaignApi = {
       method: "DELETE",
     })
   },
+}
+
+function mapCampaign(c: any): Campaign {
+  if (!c) return c;
+  return {
+    id: c.Campaign_ID || c.id || c.campaignId,
+    title: c.Title || c.title,
+    description: c.Description || c.description,
+    objective: c.Objective || c.objective,
+    startDate: c.Start_Date || c.startDate,
+    endDate: c.End_Date || c.endDate,
+    budget: Number(c.Budget || c.budget || 0),
+    status: c.Status || c.status,
+    ngoId: c.NGO_ID || c.ngoId,
+    ngoName: c.ngo_name || c.ngoName,
+  }
 }
 
 export interface Collaboration {
@@ -145,11 +176,13 @@ export interface Collaboration {
 
 export const collaborationApi = {
   async getByNgo(): Promise<Collaboration[]> {
-    return request("/collaborations/ngo")
+    const res = await request<any[]>("/collaborations/ngo")
+    return (res || []).map(mapCollaboration)
   },
 
   async getByInfluencer(): Promise<Collaboration[]> {
-    return request("/collaborations/influencer")
+    const res = await request<any[]>("/collaborations/my")
+    return (res || []).map(mapCollaboration)
   },
 
   async apply(data: {
@@ -157,18 +190,40 @@ export const collaborationApi = {
     role: string
     compensationType: "paid" | "volunteer"
   }): Promise<Collaboration> {
-    return request("/collaborations", {
+    const res = await request<any>("/collaborations", {
       method: "POST",
       body: JSON.stringify(data),
     })
+    return mapCollaboration(res)
   },
 
   async updateStatus(id: number, status: "accepted" | "rejected"): Promise<Collaboration> {
-    return request(`/collaborations/${id}/status`, {
+    const res = await request<any>(`/collaborations/${id}/status`, {
       method: "PUT",
       body: JSON.stringify({ status }),
     })
+    return mapCollaboration(res)
   },
+}
+
+function mapCollaboration(c: any): Collaboration {
+  if (!c) return c;
+  return {
+    id: c.Collaboration_ID || c.id || c.collaborationId,
+    campaignId: c.Campaign_ID || c.campaignId,
+    ngoId: c.NGO_ID || c.ngoId,
+    influencerId: c.INFLUENCER_ID || c.influencerId,
+    role: c.Role || c.role,
+    compensationType: c.Compensation_Type || c.compensationType,
+    status: c.Status || c.status,
+    campaign: c.campaign_title ? { id: c.Campaign_ID || 0, title: c.campaign_title } as Campaign : c.campaign,
+    influencer: c.influencer_name ? {
+      id: c.INFLUENCER_ID || 0,
+      name: c.influencer_name,
+      niche: c.Niche || "",
+      platformType: c.Platform_Type || ""
+    } : c.influencer
+  } as Collaboration;
 }
 
 export interface Content {
@@ -177,15 +232,18 @@ export interface Content {
   contentType: "image" | "video" | "story" | "reel" | "blog" | "tweet"
   contentUrl: string
   status: "pending" | "approved" | "rejected"
+  collaboration?: Collaboration
 }
 
 export const contentApi = {
   async getByNgo(): Promise<Content[]> {
-    return request("/content/ngo")
+    const res = await request<any[]>("/content/ngo")
+    return (res || []).map(mapContent)
   },
 
   async getByInfluencer(): Promise<Content[]> {
-    return request("/content/influencer")
+    const res = await request<any[]>("/content/my")
+    return (res || []).map(mapContent)
   },
 
   async submit(data: {
@@ -193,18 +251,38 @@ export const contentApi = {
     contentType: string
     contentUrl: string
   }): Promise<Content> {
-    return request("/content", {
+    const res = await request<any>("/content", {
       method: "POST",
       body: JSON.stringify(data),
     })
+    return mapContent(res)
   },
 
   async updateStatus(id: number, status: "approved" | "rejected"): Promise<Content> {
-    return request(`/content/${id}/status`, {
+    const res = await request<any>(`/content/${id}/status`, {
       method: "PUT",
       body: JSON.stringify({ status }),
     })
+    return mapContent(res)
   },
+}
+
+function mapContent(c: any): Content {
+  if (!c) return c;
+  return {
+    id: c.Content_ID || c.id || c.contentId,
+    collaborationId: c.Collaboration_ID || c.collaborationId,
+    contentType: c.Content_Type || c.contentType,
+    contentUrl: c.Content_URL || c.contentUrl,
+    status: c.Status || c.status,
+    collaboration: c.campaign_title ? {
+      id: c.Collaboration_ID || 0,
+      campaignId: c.Campaign_ID || 0,
+      influencerId: c.INFLUENCER_ID || 0,
+      campaign: { id: c.Campaign_ID || 0, title: c.campaign_title } as Campaign,
+      influencer: { id: c.INFLUENCER_ID || 0, name: c.influencer_name || '' }
+    } as Collaboration : c.collaboration
+  } as Content;
 }
 
 export interface Report {
@@ -220,7 +298,15 @@ export interface Report {
 
 export const reportApi = {
   async getByCampaign(campaignId: number): Promise<Report[]> {
-    return request(`/reports/campaign/${campaignId}`)
+    try {
+      const res = await request<any>(`/reports/${campaignId}`)
+      return res ? [mapReport(res)] : []
+    } catch (err: any) {
+      if (err.message?.toLowerCase().includes("not found")) {
+        return []
+      }
+      throw err
+    }
   },
 
   async create(data: {
@@ -230,9 +316,24 @@ export const reportApi = {
     donations: number
     awarenessScore: number
   }): Promise<Report> {
-    return request("/reports", {
+    const res = await request<any>("/reports", {
       method: "POST",
       body: JSON.stringify(data),
     })
+    return mapReport(res)
   },
+}
+
+function mapReport(r: any): Report {
+  if (!r) return r;
+  return {
+    id: r.Report_ID || r.id || r.reportId,
+    campaignId: r.Campaign_ID || r.campaignId,
+    reach: r.Reach || r.reach,
+    clicks: r.Clicks || r.clicks,
+    donations: Number(r.Donations_Generated || r.donations || 0),
+    awarenessScore: Number(r.Awareness_Score || r.awarenessScore || 0),
+    createdAt: r.Created_At || r.createdAt,
+    campaign: r.campaign_title ? { id: r.Campaign_ID || 0, title: r.campaign_title } as Campaign : r.campaign
+  } as Report;
 }

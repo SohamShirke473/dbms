@@ -1,94 +1,75 @@
-# NGO-Influencer Collaboration Platform - Setup Guide
+# Project Setup & Database Connection Guide
 
-A full-stack platform connecting NGOs with social media influencers for campaign collaborations.
+A full-stack boilerplate guide focused on setting up the database connection and managing the application environment.
 
 ## Prerequisites
 
 - Node.js (v18+)
 - Docker & Docker Compose
-- MySQL (or use Docker)
+- Relational Database (e.g., MySQL, Postgres)
 
 ---
 
-## Project Structure
+## Database Connection Setup
 
+This project requires a working database connection. You can either use the provided Docker configuration for a containerized database or connect to a local/remote database instance.
+
+### Option 1: Docker Database (Recommended)
+
+The easiest way to get the database running is to use Docker Compose, which spins up the configured database container and exposes it to your backend.
+
+```bash
+# Start the database container in the background
+docker-compose up -d
 ```
-dbms/
-├── backend/           # Express.js API server
-├── frontend/          # React + TypeScript + Vite
-├── database/          # MySQL initialization scripts
-├── docker-compose.yml # Docker services configuration
-└── openapi.yaml       # OpenAPI specification
+
+### Option 2: Manual Database Setup
+
+If you prefer running the database locally without Docker:
+1. Ensure your database server is installed and running.
+2. Create the target database:
+   ```sql
+   CREATE DATABASE your_database_name;
+   ```
+3. Initialize the schema (Example for MySQL):
+   ```bash
+   mysql -u root -p your_database_name < database/init.sql
+   ```
+
+---
+
+## Environment Configuration
+
+To establish the connection, your backend needs the standard database credentials. Create a `.env` file in the `backend/` directory with the following variables:
+
+```env
+# Database Connection Variables
+DB_HOST=localhost        # Use 'localhost' for local/Docker setup, or your cloud DB endpoint
+DB_USER=root             # Database username
+DB_PASS=rootpassword     # Database password
+DB_NAME=your_database    # Target database name
+DB_PORT=3306             # Database port (e.g., 3306 for MySQL, 5432 for Postgres)
+
+# Application Variables
+PORT=8000                # Backend API port
+JWT_SECRET=supersecret   # Token signing key
 ```
 
 ---
 
-## Quick Start (Recommended)
+## Starting the Application
 
-### Option 1: With Docker (Easiest)
+Once the database is running and the `.env` is configured, start the application services:
 
-1. **Start the database:**
-   ```bash
-   docker-compose up -d
-   ```
-
-2. **Start the backend:**
-   ```bash
-   cd backend
-   npm install
-   npm run dev
-   ```
-
-3. **Start the frontend (new terminal):**
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-
-4. **Access the app:**
-   - Frontend: http://localhost:5173
-   - Backend API: http://localhost:8000/api
-
----
-
-## Manual Setup (Without Docker)
-
-### 1. Database Setup
-
-1. Install MySQL locally
-2. Create the database:
-   ```bash
-   mysql -u root -p -e "CREATE DATABASE ngodb;"
-   ```
-3. Import the schema:
-   ```bash
-   mysql -u root -p ngodb < database/init.sql
-   ```
-
-### 2. Backend Setup
+### 1. Backend API
 
 ```bash
 cd backend
 npm install
-```
-
-Create a `.env` file in `backend/`:
-```env
-DB_HOST=localhost
-DB_USER=root
-DB_PASS=your_password
-DB_NAME=ngodb
-JWT_SECRET=your_secret_key
-PORT=8000
-```
-
-Start the server:
-```bash
 npm run dev
 ```
 
-### 3. Frontend Setup
+### 2. Frontend Client
 
 ```bash
 cd frontend
@@ -98,71 +79,23 @@ npm run dev
 
 ---
 
-## API Endpoints
+## Troubleshooting Database Issues
 
-| Feature | Endpoint | Method | Auth |
-|---------|----------|--------|------|
-| **NGO Registration** | `/api/ngo/register` | POST | No |
-| **NGO Login** | `/api/ngo/login` | POST | No |
-| **Influencer Registration** | `/api/influencer/register` | POST | No |
-| **Influencer Login** | `/api/influencer/login` | POST | No |
-| **Get All Campaigns** | `/api/campaigns` | GET | No |
-| **Search Campaigns** | `/api/campaigns/search` | GET | No |
-| **Create Campaign** | `/api/campaigns` | POST | NGO |
-| **Get My Campaigns** | `/api/campaigns/my/campaigns` | GET | NGO |
-| **Apply to Campaign** | `/api/collaborations` | POST | Influencer |
-| **Get My Collaborations** | `/api/collaborations/my` | GET | Influencer |
-| **Submit Content** | `/api/content` | POST | Influencer |
-| **Get Platform Stats** | `/api/reports/platform/stats` | GET | No |
+| Issue | Cause / Solution |
+|-------|------------------|
+| `Connection Refused` | The database container is not running (run `docker-compose up -d`), or the `DB_HOST`/`DB_PORT` mismatch. |
+| `Access Denied for user` | Incorrect `DB_USER` or `DB_PASS` in your `.env` file. Double-check credentials. |
+| `Unknown database` | The specified `DB_NAME` does not exist. Ensure you created the database or initialized the schema. |
+| Port already in use | The database's default port might be occupied by a local installation. Stop local services or adjust `docker-compose.yml`. |
 
 ---
 
-## User Roles
+## Project Structure Overview
 
-### NGO
-- Register/Login
-- Create & manage campaigns
-- Review collaboration requests
-- Approve/reject content
-- View campaign reports
-
-### Influencer
-- Register/Login
-- Browse & search campaigns
-- Apply to campaigns
-- Submit content
-- Track own collaborations
-
----
-
-## Environment Variables
-
-### Backend (.env)
-```env
-DB_HOST=localhost        # Database host
-DB_USER=root            # Database username
-DB_PASS=rootpassword    # Database password
-DB_NAME=ngodb           # Database name
-JWT_SECRET=supersecret  # JWT signing key
-PORT=8000               # Server port
+```text
+dbms/
+├── backend/           # API server containing DB connection layer
+├── frontend/          # Client application
+├── database/          # Database schema and initialization scripts
+└── docker-compose.yml # Dockerized database service configuration
 ```
-
----
-
-## Common Issues
-
-| Issue | Solution |
-|-------|----------|
-| MySQL connection refused | Ensure MySQL is running or start Docker |
-| Port 8000 in use | Change PORT in `.env` |
-| JWT errors | Check JWT_SECRET matches |
-| Database not found | Run `docker-compose up -d` first |
-
----
-
-## Tech Stack
-
-- **Backend:** Node.js, Express.js, MySQL, JWT
-- **Frontend:** React, TypeScript, Vite, shadcn/ui
-- **Database:** MySQL 8.0
-- **Container:** Docker & Docker Compose

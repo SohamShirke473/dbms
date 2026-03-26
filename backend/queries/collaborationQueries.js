@@ -62,9 +62,32 @@ const updateCollaborationStatus = async (collaborationId, status) => {
   return result.affectedRows;
 };
 
+const getCollaborationsByNgo = async (ngoId) => {
+  const [rows] = await db.query(
+    `SELECT 
+       col.Collaboration_ID,
+       col.Role,
+       col.Compensation_Type,
+       col.Status,
+       col.Joined_At,
+       col.Campaign_ID,
+       cam.Title AS campaign_title,
+       i.INFLUENCER_ID,
+       i.Name AS influencer_name
+     FROM COLLABORATION col
+     INNER JOIN CAMPAIGN cam ON col.Campaign_ID = cam.Campaign_ID
+     INNER JOIN INFLUENCER i ON col.Influencer_ID = i.INFLUENCER_ID
+     WHERE cam.NGO_ID = ?`,
+    [ngoId]
+  );
+  return rows;
+};
+
 module.exports = {
   getCollaborationsByCampaign,
   getCollaborationsByInfluencer,
+  getCollaborationsByNgo,
+
   createCollaboration,
   updateCollaborationStatus
 };

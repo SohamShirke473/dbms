@@ -45,7 +45,7 @@ function CampaignsPage() {
   })
 
   const loadCampaigns = () => {
-    campaignApi.getAll()
+    campaignApi.getMyCampaigns()
       .then(setCampaigns)
       .catch(console.error)
       .finally(() => setLoading(false))

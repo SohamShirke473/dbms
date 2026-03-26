@@ -18,6 +18,16 @@ exports.submit = async (req, res, next) => {
     }
 }
 
+exports.getByNgo = async (req, res, next) => {
+    try {
+        const ngoId = req.user.id;
+        const content = await queries.getContentByNgo(ngoId);
+        res.json({ success: true, data: content });
+    } catch(err) {
+        next(err);
+    }
+}
+
 exports.getPendingByCampaign = async (req, res, next) => {
     try {
         const pendingContent = await queries.getPendingContentByCampaign(req.params.campaignId);
